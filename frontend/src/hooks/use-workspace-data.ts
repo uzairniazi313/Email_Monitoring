@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 export interface EmailAccount {
@@ -58,7 +58,6 @@ export interface Dashboard {
 
 export function useWorkspaceData() {
   const token = localStorage.getItem('token');
-  const queryClient = useQueryClient();
 
   const fetcher = async (url: string) => {
     const res = await fetch(`http://localhost:5000${url}`, {

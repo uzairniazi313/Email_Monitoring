@@ -1,5 +1,3 @@
-import React from 'react';
-
 export default function Login() {
   const handleLogin = () => {
     // Redirect to the backend Google OAuth start endpoint

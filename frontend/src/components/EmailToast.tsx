@@ -1,4 +1,3 @@
-import React from 'react';
 import { Bell, X, ArrowUpRight, Sparkles, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -65,6 +64,7 @@ function parseSummaryToBullets(text: string): string[] {
 
 export default function EmailToast({ 
   id, 
+  emailId,
   recipient, 
   sender, 
   senderEmail, 

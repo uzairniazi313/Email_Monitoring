@@ -1,16 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Sparkles,
   Star,
   Clock,
-  AtSign,
   ExternalLink,
-  Mail,
-  ShieldCheck,
-  CheckCircle2,
-  FileText,
   AlertCircle
 } from 'lucide-react';
 import { toast } from 'sonner';

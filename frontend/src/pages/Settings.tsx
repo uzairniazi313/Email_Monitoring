@@ -1,8 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import CustomSelect from '../components/CustomSelect';
-import { toast } from 'sonner';
-import EmailToast from '../components/EmailToast';
 
 export default function Settings() {
   const [settings, setSettings] = useState<any>(null);

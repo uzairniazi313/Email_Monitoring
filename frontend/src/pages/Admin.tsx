@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Navigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
 import {
   ShieldCheck,
   Users,

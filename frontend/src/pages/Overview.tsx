@@ -107,7 +107,7 @@ function StatCard({ title, value, highlight }: { title: string, value: string, h
   )
 }
 
-function ActivityItem({ id, sender, subject, summary, account, time, important, gmailMessageId, isRead, onRead }: any) {
+function ActivityItem({ id, sender, subject, summary, account, time, important, isRead }: any) {
   const navigate = useNavigate();
   const [summarizing, setSummarizing] = useState(false);
 
