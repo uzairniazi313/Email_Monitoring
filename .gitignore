@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment & Secrets
+.env
+**/.env
+*.local
+**/.local
+
+# Databases
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Build outputs
+dist/
+**/dist/
+dist-ssr/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local backups & archives
+backend - Copy/
+frontend - Copy/
+*.zip
+
+# Auto-generated tool folders
+backend/.agents/
+backend/.claude/
+backend/.cursor/
+backend/.devin/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

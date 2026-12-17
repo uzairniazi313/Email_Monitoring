@@ -1,0 +1,68 @@
+MAILMIND AI
+Frontend Specification
+UI, pages, user experience, components, and interaction requirements
+Product purpose: MailMind AI helps people manage multiple authorized Gmail accounts from one place, detect incoming emails, generate concise AI summaries, and show notifications without requiring users to switch between Gmail accounts.
+1. Product identity and goals
+Name: MailMind AI. Tagline: “A calmer way to stay in the loop.”
+Users may connect personal, work, business, university, or other Gmail accounts using Google's secure authorization flow.
+Show which account received every email. Provide a unified inbox, AI summaries, notifications, account management, and preferences.
+MailMind AI complements Gmail; it does not aim to recreate or replace the full Gmail application.
+2. Visual design and brand
+Use dark navy blue (approx. #142D4E), restrained warm yellow (approx. #E9BD45), off-white/half-white, and white.
+Navy for sidebar, brand, headings, and navigation; yellow for active navigation, indicators, important highlights, and selected actions.
+Professional, calm, minimal productivity SaaS style with readable typography, clear spacing, subtle borders/shadows, and rounded cards.
+Use subtle transitions, visible focus states, adequate contrast, and do not rely on color alone to communicate status.
+3. Navigation and routes
+Desktop: persistent left sidebar with MailMind AI logo, Overview, Inbox, Summaries, Notifications, Accounts, Settings, and user profile.
+Mobile: compact header with accessible menu/drawer or mobile navigation; avoid horizontal scrolling.
+Routes: /login, / or /overview, /inbox, /summaries, /notifications, /accounts, /settings, /email/:id.
+Protect authenticated routes; handle sign-out, expired sessions, and unauthorized states.
+4. Login / welcome screen
+Headline: “A calmer way to stay in the loop.” Supporting text: “Connect your Gmail accounts and let MailMind AI keep track of the important emails for you.”
+Provide secure application sign-in and a concise privacy explanation.
+Never request Gmail passwords. Connecting a Gmail account must use Google's official OAuth authorization flow.
+5. Overview dashboard
+Welcome message using the authenticated user's name when available.
+Cards for Connected Accounts, Unread Emails, Important Emails, and Today's Emails.
+Recent Activity list with sender, subject, short summary, receiving account, timestamp, read state, and priority.
+Connected-account preview and a clear Connect Gmail Account action. Production values must come from backend data.
+6. Accounts page
+Heading: “Your connected worlds”; explain that multiple accounts can be managed in one place.
+Each account card shows label, email address, connection/monitoring status, last successful sync, and unread count when available.
+Actions: Connect Gmail Account, Open Inbox (account-filtered), and Disconnect with confirmation.
+Show OAuth progress, success, cancellation, errors, reauthorization-needed, and syncing states honestly.
+7. Unified Inbox and email detail
+List emails from all connected accounts; visibly label the receiving Gmail account on every item.
+Account filter: All Accounts plus each connected account. Status filters: All, Important, Unread, Read.
+Search by sender, subject, and supported indexed content. Support pagination/incremental loading, loading, empty, and error states.
+Email detail shows sender, sender address, subject, date/time, receiving account, AI summary (clearly labeled), and available original content.
+Actions such as Open in Gmail, Mark as Read, Archive, Star, or Delete appear only if the backend supports them and the relevant authorization permits them. Render email HTML safely.
+8. AI Summaries
+Dedicated page groups summaries by Today, Yesterday, and Earlier, respecting the user's timezone where possible.
+Each item includes sender, subject, account, concise 1–3 sentence summary, priority, and time.
+Optionally show action items and deadlines only when extracted from the email content.
+Represent pending, available, failed, or unavailable summaries clearly; never invent details.
+9. Notifications and popup
+Notification center shows sender, subject, receiving account, summary, time, priority, and read/unread state.
+Actions: Mark as Read, Mark All as Read, Open Email, and Dismiss.
+When a backend event arrives while the app is open, show an in-app popup/toast with sender, subject, receiving account, AI summary or pending/unavailable state, Open Email, and Dismiss.
+Update sidebar unread indicators without a full page refresh. Browser/OS notifications require permission and separate delivery support; do not imply they are enabled otherwise.
+10. Settings
+Notification preferences: in-app, desktop where supported, important-only, and sound.
+AI preferences: enable/disable summaries and summary length where implemented.
+Appearance: light/dark theme if supported.
+Profile and sign-out controls; privacy/security explanation, connected-account management, and data deletion/disconnection options.
+11. Frontend engineering
+Preferred stack: React + TypeScript + Tailwind CSS with reusable accessible components.
+Use reusable account cards, email rows, summary cards, priority badges, popup/toast, dialogs, form controls, skeletons, and empty states.
+Every visible control must work or be visibly disabled with an explanation. Show backend-confirmed results rather than optimistic false success.
+Fully responsive desktop/tablet/mobile layouts; touch-friendly mobile controls and no overflow.
+Connect to authenticated backend APIs and realtime events. Keep tokens, secrets, and Gmail provider calls out of frontend code.
+12. Demo mode and acceptance
+Provide clearly labeled demo accounts/emails and simulated incoming-message popup, isolated from real Gmail data.
+Never silently replace failed real connections with fake production data.
+Verify navigation, account connection states, filters/search, email detail, read/dismiss actions, summaries, notification updates, responsive layouts, and error/empty/loading states.
+Document frontend environment configuration and API contracts; run build and tests before delivery.
+
+Instruction for the AI coding agent
+Build a genuinely working application, not only a mockup. Inspect the project first, implement incrementally, connect frontend and backend contracts, run the app and tests, fix errors, and document all external configuration. Clearly label demo data. Never claim a Gmail or AI feature works until configured and verified.

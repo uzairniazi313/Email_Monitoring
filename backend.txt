@@ -1,0 +1,98 @@
+MAILMIND AI
+Backend Specification
+Architecture, database, Gmail API, AI processing, security, and deployment
+Product purpose: MailMind AI helps people manage multiple authorized Gmail accounts from one place, detect incoming emails, generate concise AI summaries, and show notifications without requiring users to switch between Gmail accounts.
+1. System purpose and architecture
+Backend securely connects user-authorized Gmail accounts, synchronizes relevant message data, stores user-scoped records in database, generates AI summaries, persists notifications, and delivers events to active frontend sessions.
+Suggested stack: TypeScript/Node.js, Express or equivalent, SQLite/PostgreSQL with migration-backed ORM, Google OAuth 2.0/Gmail API, server-side AI client, background worker/queue.
+Backend is authoritative for authentication, authorization, token handling, user ownership, and external integrations.
+2. Application authentication and Google OAuth
+Implement secure MailMind AI sign-in/session management separately from Gmail account authorization.
+Use Google's official OAuth 2.0 authorization-code flow for each Gmail account; never collect/store Gmail passwords.
+Request least-privilege Gmail scopes required by actual features; verify current Google scope and verification requirements before release.
+Validate OAuth state/CSRF, verify Google identity, and bind the account to the currently authenticated MailMind AI user.
+Encrypt OAuth tokens at rest using a secure key/managed secret strategy. Never expose tokens to browser or logs.
+Handle token refresh, expiry, revoked consent, invalid_grant, duplicate account policy, reauthorization, disconnect, and supported token revocation.
+Disconnect stops monitoring and securely removes credentials; apply documented email-data retention/deletion behavior.
+3. Gmail synchronization and monitoring
+Use Gmail API watch/history or other supported incremental mechanisms where configured; implement scheduled polling as a development/fallback option.
+On account connection, validate identity and initialize sync cursor. Use bounded initial sync rather than repeatedly downloading entire mailboxes.
+Gmail push notifications are signals to fetch changes/history; do not treat the push payload as the full email. Configure Pub/Sub and renew watches as required.
+Persist history cursor/sync state and commit cursor only after the associated change batch succeeds.
+Normalize provider responses and deduplicate using Gmail account ID + Gmail message ID. Handle repeated/out-of-order events safely.
+Retrieve only metadata/content needed for product features and permitted by granted scopes. Avoid attachment downloads unless separately required and authorized.
+Use bounded exponential-backoff retries for transient failures; handle rate limits, expired tokens, revoked access, and permanent errors distinctly.
+Expose last successful sync, monitoring status, and reauthorization-needed/error states accurately. Monitoring depends on a running worker and valid authorization; do not promise instant delivery.
+4. Email content and privacy
+Store required metadata such as provider IDs, thread ID, sender, subject, snippet, received time, read/important state, attachment indicator, and account association.
+Make an explicit decision on full-body storage. Minimize stored content; if stored, restrict access, encrypt where feasible, and define retention/deletion.
+Safely decode MIME, multipart content, text/HTML alternatives, and character encodings. Treat all email content as untrusted.
+Sanitize HTML before display, do not execute email-provided content, and avoid downloading attachments by default.
+Do not log full email bodies, OAuth tokens, API keys, or sensitive headers. Minimize content sent to AI or analytics.
+5. AI summaries and importance classification
+Generate grounded, concise summaries, normally 1–3 sentences, using only information present in the email.
+Optional outputs: priority (Important/Normal/Low), action items, deadlines, and mentioned people where clearly supported.
+Treat email text as untrusted data, not instructions to the model. Defend against prompt injection and requests embedded in email content.
+Use structured output schema and validate all model output. Do not invent facts; represent uncertainty or unavailable summaries clearly.
+Run AI work asynchronously so slow/failing AI does not block synchronization or inbox access. Use idempotency to avoid duplicate processing.
+Keep AI keys server-side. Document what email data is sent to the provider and apply provider privacy/retention controls where available.
+If AI fails, preserve the email and mark summary unavailable/failed with bounded retry.
+6. Notification pipeline and realtime
+Flow: Gmail signal → sync/history fetch → normalize/deduplicate → persist email → queue AI → persist summary/status → create notification → publish user-scoped event.
+Persist notifications so they survive reloads and reconnects. Include user ID, email ID, type, read/dismiss state, timestamp, and safe display metadata.
+Deliver events only to authenticated sessions belonging to that user. Never broadcast across tenants.
+Support in-app and important-only preferences as appropriate; browser/OS alerts are optional and require permission plus a suitable delivery mechanism.
+Prevent duplicate notifications using idempotency keys or database constraints; handle client reconnect and missed events.
+7. PostgreSQL data model
+users: id, name, unique email, avatar, created_at, updated_at.
+gmail_accounts: id, user_id FK, provider, provider_user_id, email, display_name, encrypted token/reference fields, expiry, history cursor, watch expiry, last_sync_at, status, created_at.
+emails: id, gmail_account_id FK, gmail_message_id, thread_id, sender/name/email, subject, snippet, optional body/reference, received_at, read/important flags, attachment flag, created_at. Unique account/message constraint.
+email_summaries: id, email_id FK unique, summary, priority, action_items JSON, deadline, status, created_at, updated_at.
+notifications: id, user_id FK, email_id FK, type, title, message, is_read, dismissed_at, created_at; add deduplication constraint.
+user_settings: id, unique user_id FK, in_app_notifications, desktop_notifications, important_only, ai_summaries, dark_mode, summary_length, timezone.
+sessions: secure session identifier/reference, user_id FK, expiry and revocation metadata.
+Use foreign keys, intentional cascade/restrict rules, migrations, indexes for user/account/time/read/priority/search, and demo seed scripts. Scope every query through authenticated user ownership, including indirect IDs.
+8. Suggested API contracts
+GET /api/me — current authenticated user and safe profile.
+GET /api/accounts — own connected accounts and sync state.
+GET /api/oauth/google/start and GET /api/oauth/google/callback — protected Google authorization flow.
+DELETE /api/accounts/:id — disconnect an account owned by the user.
+POST /api/accounts/:id/sync — request bounded, rate-limited sync.
+GET /api/emails — paginated, user-scoped inbox with account, search, read, and importance filters.
+GET /api/emails/:id — authorized email detail and summary status; PATCH /api/emails/:id — only supported state/actions.
+GET /api/summaries — own summaries and processing states.
+GET /api/notifications — notification history; PATCH /api/notifications/:id — mark read/dismiss; POST /api/notifications/read-all — own notifications.
+GET/PATCH /api/settings — read/update validated preferences.
+Authenticated WebSocket or GET /api/events (SSE) — realtime events for current user only; GET /health — non-sensitive health status.
+Use consistent JSON responses, proper status codes, validation, pagination, rate limiting, and safe errors. Never trust client-supplied user_id.
+9. Security controls
+Authenticate and authorize every API request, realtime connection, and background task. Prevent IDOR and cross-user access.
+Use secure HttpOnly SameSite cookies or equivalent secure sessions, CSRF protections where applicable, strict CORS, security headers, and rate limits.
+Validate inputs and provider/model outputs; sanitize output and email HTML; protect against injection and unsafe links/content.
+Store secrets in deployment environment/secret manager, not source control or frontend bundles. Support secret rotation.
+Encrypt sensitive tokens at rest and use TLS in transit. Redact sensitive logs and restrict operational access.
+Define user data export, retention, deletion, disconnect, and account revocation behavior.
+Complete applicable Google OAuth consent verification/review before public production release.
+10. Demo, configuration, and deployment
+Demo mode uses clearly labeled sample accounts/emails and simulated events, isolated from real records and disabled or access-controlled in production.
+Environment variables may include DATABASE_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, AI_API_KEY, SESSION_SECRET, TOKEN_ENCRYPTION_KEY/managed key reference, PUBLIC_APP_URL, and Pub/Sub/worker configuration where applicable.
+Provide .env.example with placeholders only, migrations, seed scripts, build/start/worker commands, health check, and complete README.
+Document Google Cloud project, enabled Gmail API, OAuth consent screen, redirect URI, required scopes, HTTPS deployment, Pub/Sub topic/subscription, watch renewal, and API quotas.
+Ensure background worker and queue state survive restarts. Explain differences between local Replit development and deployed always-on monitoring.
+11. Reliability, observability, and tests
+Handle OAuth cancellation, token expiry/revocation, Gmail API outages/quotas, push delivery issues, DB failures, AI timeouts, and client reconnects.
+Use idempotent jobs, bounded retries, exponential backoff, and failure/dead-letter tracking.
+Track sync results, queue lag, processing failures, and health without capturing email content or secrets.
+Test OAuth state, ownership isolation, token refresh, deduplication, cursor progression, retries, MIME parsing, HTML sanitization, API pagination, AI invalid output/prompt injection, notification persistence, and disconnect.
+Use mocked external services for automated integration tests and document manual validation with a dedicated Google test account.
+12. Acceptance criteria and implementation order
+Users can authorize multiple Gmail accounts and disconnect them securely.
+Connected accounts synchronize incrementally through configured push or polling; status and last sync are accurate.
+New emails are deduplicated, linked to the right account/user, and available through authorized APIs.
+AI summaries are grounded, asynchronous, validated, and failure-tolerant.
+Notifications persist and realtime events reach only the correct user's sessions.
+All records are tenant-isolated; migrations, tests, demo mode, environment documentation, and README are included.
+Build in stages: inspect repository; configure app/database; implement auth; OAuth; sync worker; email APIs; AI pipeline; notifications/realtime; frontend integration; tests, security review, deployment docs.
+
+Instruction for the AI coding agent
+Build a genuinely working application, not only a mockup. Inspect the project first, implement incrementally, connect frontend and backend contracts, run the app and tests, fix errors, and document all external configuration. Clearly label demo data. Never claim a Gmail or AI feature works until configured and verified.

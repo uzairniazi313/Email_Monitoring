@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  avatar    String?
+  role      String   @default("user")
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  gmailAccounts GmailAccount[]
+  settings      UserSettings?
+  sessions      Session[]
+  notifications Notification[]
+}
+
+model GmailAccount {
+  id              String    @id @default(uuid())
+  userId          String
+  provider        String    @default("google")
+  providerUserId  String    @unique
+  email           String
+  displayName     String?
+  accessToken     String
+  refreshToken    String
+  expiry          DateTime
+  historyCursor   String?
+  watchExpiry     DateTime?
+  lastSyncAt      DateTime?
+  status          String    @default("active") // active, disconnected, error
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emails Email[]
+}
+
+model Email {
+  id             String   @id @default(uuid())
+  gmailAccountId String
+  gmailMessageId String   @unique
+  threadId       String
+  sender         String
+  subject        String
+  snippet        String?
+  receivedAt     DateTime
+  isRead         Boolean  @default(false)
+  isImportant    Boolean  @default(false)
+  hasAttachments Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  gmailAccount GmailAccount  @relation(fields: [gmailAccountId], references: [id], onDelete: Cascade)
+  summary      EmailSummary?
+  notifications Notification[]
+  
+  @@unique([gmailAccountId, gmailMessageId])
+}
+
+model EmailSummary {
+  id          String   @id @default(uuid())
+  emailId     String   @unique
+  summary     String
+  priority    String   @default("Normal") // High, Normal, Low
+  actionItems String?  // JSON string
+  deadline    String?
+  status      String   @default("completed") // pending, completed, failed
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  email Email @relation(fields: [emailId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id          String    @id @default(uuid())
+  userId      String
+  emailId     String?
+  type        String    // new_email, auth_error, system
+  title       String
+  message     String
+  isRead      Boolean   @default(false)
+  dismissedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email Email? @relation(fields: [emailId], references: [id], onDelete: SetNull)
+}
+
+model UserSettings {
+  id                  String  @id @default(uuid())
+  userId              String  @unique
+  inAppNotifications  Boolean @default(true)
+  desktopNotifications Boolean @default(false)
+  importantOnly       Boolean @default(false)
+  aiSummaries         Boolean @default(true)
+  darkMode            Boolean @default(false)
+  summaryLength       String  @default("short") // short, medium, long
+  timezone            String  @default("UTC")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
